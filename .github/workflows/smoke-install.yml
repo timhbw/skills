@@ -1,0 +1,29 @@
+name: Smoke Install
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 2 * * *"
+
+jobs:
+  smoke-install:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify public skill discovery
+        run: |
+          set -euo pipefail
+          npx skills add timhbw/skills --list | tee /tmp/skills-list.txt
+          grep -F "tbsg-waimai-open-integration" /tmp/skills-list.txt
+
+      - name: Verify prompt generation
+        run: |
+          set -euo pipefail
+          npx skills use timhbw/skills --skill tbsg-waimai-open-integration | tee /tmp/skill-use.txt
+          grep -F "name: tbsg-waimai-open-integration" /tmp/skill-use.txt
+          grep -F "Supporting files for this skill were downloaded to:" /tmp/skill-use.txt

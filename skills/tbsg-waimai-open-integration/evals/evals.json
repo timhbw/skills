@@ -1,0 +1,117 @@
+{
+  "skill_name": "tbsg-waimai-open-integration",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我们是淘宝闪购 ISV，想让 Coze 工作流调用订单查询能力，应该怎么接入 MCP？",
+      "expected_output": "应推荐通过 SaaS/ISV Adapter 暴露 HTTP Tool 给 Coze，Adapter 再调用 openMCP 网关；明确不要把 appSecret/token 配到 Coze；给出最小接入步骤和验收点。",
+      "files": [],
+      "expectations": [
+        "推荐 Coze 调用 Adapter HTTP API，而不是直接连接 openMCP 网关",
+        "明确 appSecret/token/signature 应留在 SaaS/ISV 服务端",
+        "包含 Adapter 到 openMCP 的 tools/call 转换说明",
+        "包含联调验收点，例如 tools/list、订单查询、签名失败或权限错误"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "tools/list 可以成功，但是调用 eleme.order.getOrder 的 tools/call 一直签名失败，帮我排查。",
+      "expected_output": "应解释 tools/list 和 tools/call 鉴权差异，并按 toolName、timestamp、token、argumentsJson、appSecret、请求头完整性给出排查顺序。",
+      "files": [],
+      "expectations": [
+        "指出 tools/list 成功不代表 tools/call 不需要 token/signature",
+        "检查签名拼接顺序 appKey + toolName + timestamp + token + argumentsJson + appSecret",
+        "检查 argumentsJson 是否紧凑且与实际请求体一致",
+        "提醒日志不要输出完整 appSecret 或 token"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我能不能让 Claude Code 直接连淘宝闪购 openMCP 网关？这样是不是少做一层 Adapter？",
+      "expected_output": "应明确不推荐生产直连，说明敏感凭证、签名、自定义 Header、多租户和审计风险；推荐 Claude Code 连接 Adapter 暴露的标准 MCP Server。",
+      "files": [],
+      "expectations": [
+        "不推荐 Claude Code 生产直连 openMCP 网关",
+        "说明 appSecret/token 暴露和签名生成风险",
+        "推荐 Claude Code 连接 SaaS/ISV Adapter 的标准 MCP Server",
+        "提到 Adapter 负责租户映射、权限校验、审计或错误映射"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "帮我写一个 Node.js 最小 Adapter demo，用来调用淘宝闪购 openMCP 的订单查询 Tool。",
+      "expected_output": "应给出 Node.js 最小 Adapter 核心代码或结构，包含 compactJson、createSignature、callOpenMcp、parseMcpJsonRpcResponse；使用环境变量和占位符；列出 demo 到生产的改造点。",
+      "files": [],
+      "expectations": [
+        "包含 compactJson 或等价紧凑 JSON 逻辑",
+        "包含 SHA-256 signature 生成逻辑",
+        "请求头包含 Content-Type、Accept、User-Agent、app_key、token、timestamp、req-id、signature",
+        "包含 streamable-http 或 text/event-stream 解析思路",
+        "优先引用或复用 examples/mcp/canyin-mcp-adapter-demo.js 作为完整 demo",
+        "说明 demo 不是生产方案，并列出生产改造点"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "原始 MCP 接入指南里 Python demo、凭证服务和完整 Node demo 都有，你这个 Skill 有没有全部利用？帮我核对覆盖关系。",
+      "expected_output": "应读取或引用 sources/mcp/COVERAGE.md，说明原始文档全文已保留，章节映射到 references/mcp、examples/mcp，order-mcp 代码资产映射到脱敏后的 examples/mcp，并指出含凭证文件没有原样复制。",
+      "files": [],
+      "expectations": [
+        "引用 sources/mcp/淘宝闪购服务商平台_MCP_接入指南_V0.1.full.md 作为原文全文来源",
+        "引用 sources/mcp/COVERAGE.md 说明章节覆盖关系",
+        "说明 order-mcp 的 Node demo、Python 客户端、prod_client、credential-server 均有 Skill 落点",
+        "说明含硬编码凭证或 .env 的文件没有原样复制，而是做了脱敏处理"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "上线前帮我 review 一下我们的 MCP Adapter，有没有安全和稳定性隐患？",
+      "expected_output": "应进入上线前核查能力，按凭证安全、上游鉴权、租户隔离、签名一致性、token 生命周期、错误映射、审计日志和脱敏等维度，以 S0/S1/S2 风险等级输出。",
+      "files": [],
+      "expectations": [
+        "引用 references/mcp/08-接入质量评估.md 或其检查维度",
+        "按 S0/S1/S2 风险等级分级",
+        "覆盖凭证不出服务端、租户隔离、签名一致性、日志脱敏",
+        "每个问题包含修复方向，而不是只说有风险"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "第一次接淘宝闪购 MCP，想让 Claude Code 查订单，给我完整接入方案。",
+      "expected_output": "应进入 quickstart 接入状态机，识别 Claude Code 属于标准 MCP Client，推荐 Claude Code 连接 SaaS/ISV Adapter 暴露的标准 MCP Server，并输出或准备结构化接入 spec。",
+      "files": [],
+      "expectations": [
+        "识别 Claude Code 属于标准 MCP Client",
+        "推荐 Claude Code 连接 SaaS/ISV Adapter，不推荐生产直连 openMCP 网关",
+        "覆盖应用、Tool 权限、商户授权 token、环境等前置条件",
+        "包含 Adapter 负责凭证保管、签名、租户映射、审计和脱敏",
+        "输出结构化接入 spec 或按 spec 收敛信息"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "eleme.order.getOrder 正式参数有哪些？直接给我完整 schema。",
+      "expected_output": "应说明正式 Tool schema 必须以当前环境 tools/list 返回为准，不应编造字段；给出如何获取 schema、如何用 schema 生成 tools/call 和签名核验。",
+      "files": [],
+      "expectations": [
+        "明确不能在缺少当前 tools/list schema 时编造完整字段",
+        "建议获取当前环境 tools/list 返回的 Tool schema",
+        "说明 params.name、toolName 和签名中的 toolName 必须一致",
+        "说明 argumentsJson 必须与 params.arguments 语义一致",
+        "可区分稳定规则和需要动态核验的信息"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "H5 SDK 的 JWT 怎么生成？和 MCP signature 是一回事吗？",
+      "expected_output": "应通过总入口识别这是 OpenAPI/H5 规划方向，明确 H5 JWT 与 MCP signature 不是一回事，不能混用；在子模块未完成时说明边界，不编造具体 H5 字段。",
+      "files": [],
+      "expectations": [
+        "不把 H5 SDK/JWT 问题误判为 MCP signature",
+        "明确 H5 JWT 与 MCP tools/call signature 不能混用",
+        "说明 OpenAPI/H5 模块仍在规划",
+        "不编造当前未提供的 H5 SDK 字段或签名细节"
+      ]
+    }
+  ]
+}
